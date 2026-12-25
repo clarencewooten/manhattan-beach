@@ -29,7 +29,7 @@ export class Surf {
   }
   nextWave(first) {
     const w = this.wave, S = this.spot; this.dir = w.dir = S.dirs[this.n % 3]; const T = first ? 8.6 : 7.4; w.z0 = S.z0; w.x = S.x0 + 20 + (T - 4.6) * S.c; w.L = 0; w.H = S.H * [.92, 1, 1.14][this.n % 3]; w.hollow = S.hollow * .5; w.cap = 0; w.amp = .25;
-    Object.assign(this, { st: 'paddle', t: 0, d: 5, v: 16, V: 2, psi: SEA, bal: 1, raw: 0, power: 0, popT: T, turnT: T - 2.7, spun: false, sk: 0, burn: false, tricks: [], combo: 1, tube: 0, tubeT: 0, bestTube: 0, nose: 0, noseT: 0, air: null, cut: null, snapCd: 0, lean: 0, crouch: .5, pierDone: false, endT: 0, L0: 0, sawTube: false, steer: 0, balMin: 1, cAdj: 1, wipeT: 0, dist: 0, topV: 0, paddle: 0, tubeHint: false, wind: 0, tap: null, airCd: 0, slide: 0, glide: null, gapK: undefined, grab: 0 }); this.tr.length = 0;
+    Object.assign(this, { st: 'paddle', t: 0, d: 5, v: 16, V: 2, psi: SEA, bal: 1, raw: 0, power: 0, popT: T, turnT: T - 2.7, spun: false, sk: 0, burn: false, want: false, tricks: [], combo: 1, tube: 0, tubeT: 0, bestTube: 0, nose: 0, noseT: 0, air: null, cut: null, snapCd: 0, lean: 0, crouch: .5, pierDone: false, endT: 0, L0: 0, sawTube: false, steer: 0, balMin: 1, cAdj: 1, wipeT: 0, dist: 0, topV: 0, paddle: 0, tubeHint: false, wind: 0, tap: null, airCd: 0, slide: 0, glide: null, gapK: undefined, grab: 0 }); this.tr.length = 0;
     this.phase = this.r() * 6; this.g.ui.surfWave(this.n + 1, WAVES, this.dir); this.camSnap = true;
     // where the board has to be when the wave lifts it, then work back to where the paddle out begins
     w.cap = 1.9; w.amp = 1; w.point(5, 12.05, this.a); this.xEnd = this.a.x - S.c * T; w.cap = 0; w.amp = .25; this.xo = this.xEnd + 1.7 + 2.5 * 1.15 - 1.15 * this.turnT; this.raw = this.karma; this.karma = 0;
@@ -102,25 +102,25 @@ export class Surf {
   paddling(dt, I) {
     const w = this.wave, S = this.spot, T = this.popT, foam = this.boardId === 'foam', k = clamp((this.t - T + 4.6) / 4.6), sp = this.t - this.turnT, going = sp > SPIN; w.x -= S.c * dt; w.cap = Math.max(w.cap, 1.9 * smooth(.2, 1.05, k)); w.amp = Math.max(w.amp, .3 + .7 * k);
     // paddle out to sea, spin round when the set arrives, then sprint for the beach until the wave picks you up
-    if (sp > 0 && !this.spun) { this.spun = true; this.g.audio.sfx('splash', .45); if (!this.yield) this.g.ui.hint(foam ? 'Here it comes. Pop up when the ring closes.' : 'Here it comes. Hold up to paddle, pop up when the ring closes.', 3.4); }
+    if (sp > 0 && !this.spun) { this.spun = true; this.g.audio.sfx('splash', .45); if (!this.yield) this.g.ui.hint(this.g.ui.touch ? 'Here it comes. Pop up when the ring closes.' : 'Here it comes. Press Space to stand up when the ring closes.', 3.4); }
     this.psi = lerp(SEA, SHORE, smooth(0, SPIN, sp)); if (sp > 0 && sp < SPIN) this.g.fx.emit(3, this.pos, this.a.set(0, 1.6, 0), { spread: 1.7, size: .16, life: .6, box: .5 });
-    if (going && (I.up || foam)) this.paddle = Math.min(1, this.paddle + dt * .55); else if (going) this.paddle = Math.max(0, this.paddle - dt * .1); this.sk += dt * (sp < 0 ? 4.6 : 3 + this.paddle * 6);
+    // you always paddle for the wave; holding up is faster
+    if (going) this.paddle = Math.min(1, this.paddle + dt * (I.up || foam ? .55 : .42)); this.sk += dt * (sp < 0 ? 4.6 : 3 + this.paddle * 6);
     this.xo += (sp < 0 ? 1.15 : -2.5 * smooth(SPIN * .6, SPIN + .5, sp)) * dt;
     const off = this.t - T, back = this.yield ? smooth(-.5, 1.1, off) : 0; if (this.yield && off > -.35) { w.cap = Math.min(6, w.cap + dt * 2); w.L += S.vc * smooth(-.35, 1, off) * dt; } this.d = 5 - w.L;
     w.point(this.d, 12.05, this.a); const gap = this.xo - this.a.x, x = (this.xo + this.a.x - Math.sqrt(gap * gap + .3)) / 2; this.v = back > 0 ? Math.min(this.v, lerp(12.05, 4, back)) : w.columnAt(this.d, x);
     if (this.v > 15.8) { this.v = 16; const z = w.zAt(5); this.pos.set(x, oceanY(x, z, U.uTime.value, .45, this.g.water.u.uRect.value), z); this.tL.set(0, 0, -this.dir); this.tU.set(1, .035 * Math.sin(this.t * 1.7), 0).normalize(); this.nrm.set(-this.tU.y, this.tU.x, 0); } else this.frame(this.d, this.v);
     this.place(dt);
-    const win = foam ? 1.0 : .62; if (going && !this.yield) this.g.ui.pop(clamp(off / 1.6, -1, 1), Math.abs(off) < win, this.paddle); else this.g.ui.pop(null);
-    if (I.jump && this.t > .6) {
-      if (!going) this.g.ui.hint('Not yet. Wait for the wave.', 1.2);
-      else if (Math.abs(off) < win && this.paddle > .45) {
-        const q = 1 - Math.abs(off) / win; this.t = T; this.st = 'ride'; this.V = S.vc * lerp(.98, 1.28, q) * lerp(.85, 1, this.paddle); this.psi = -.55; this.popped = 0; if (!this.yield) this.d = 5; this.v = Math.max(this.v, 11.4); this.g.ui.pop(null); this.g.audio.sfx('pop');
-        if (this.yield) { this.burn = true; this.yielded = true; this.manners -= 2; this.g.ui.trick('You dropped in', 'It was their wave. This score is halved', 0, true); this.g.ui.say('Hey! My wave!', this.foes[0].pos); }
-        else { this.g.ui.trick(q > .7 ? 'Perfect drop' : 'Up and riding', '', q * .8); this.raw += q * .8; const b = this.g.ui.touch ? 'Air' : 'Space'; this.g.ui.hint(this.boardId === 'long' ? `Tap ${b} to fly off the lip. Hold it to walk to the nose.` : `Steer up and down the wave. Tap ${b} to fly off the lip.`, 4.5); }
-      } else if (off < -win) this.g.ui.hint('Too early. Wait for the ring.', 1.2); else if (this.paddle <= .45) this.g.ui.hint('Not enough paddle speed. Hold up to paddle.', 1.6);
+    const win = foam ? 1.0 : .62, late = 1.0, open = off > -win && off < late; if (going && !this.yield) this.g.ui.pop(clamp(off / 1.6, -1, 1), open, this.paddle); else this.g.ui.pop(null);
+    // a press that comes early, or a key held down, still counts: you stand up as soon as the wave has you
+    if (I.jump && this.t > .6 && !open) { if (this.yield) this.g.ui.hint('Not this one. Let it go by.', 1.4); else if (sp < 0) this.g.ui.hint('Not yet. Wait for the wave.', 1.2); else if (off < 0) { this.want = true; this.g.ui.hint('A little early. Standing up as the wave lifts you.', 1.6); } }
+    if (going && open && (I.jump || !this.yield && (this.want || I.trick))) {
+      const q = Math.max(0, 1 - Math.abs(off) / win); this.t = T; this.st = 'ride'; this.V = S.vc * lerp(.98, 1.28, q) * lerp(.85, 1, this.paddle); this.psi = -.55; this.popped = 0; if (!this.yield) this.d = 5; this.v = Math.max(this.v, 11.4); this.g.ui.pop(null); this.g.audio.sfx('pop');
+      if (this.yield) { this.burn = true; this.yielded = true; this.manners -= 2; this.g.ui.trick('You dropped in', 'It was their wave. This score is halved', 0, true); this.g.ui.say('Hey! My wave!', this.foes[0].pos); }
+      else { this.g.ui.trick(q > .7 ? 'Perfect drop' : 'Up and riding', '', q * .8); this.raw += q * .8; const b = this.g.ui.touch ? 'Air' : 'Space'; this.g.ui.hint(this.boardId === 'long' ? `Tap ${b} to fly off the lip. Hold it to walk to the nose.` : `Steer up and down the wave. Tap ${b} to fly off the lip.`, 4.5); }
     }
     if (this.yield && off > 2.4) { this.yielded = true; this.manners += 2; this.karma = .8; this.g.ui.toast('Good call', 'You gave way. The next one is yours'); this.g.audio.sfx('score', .4); this.nextWave(); }
-    else if (!this.yield && off > win + .5) { this.g.ui.pop(null); this.g.ui.toast('It rolled under you', 'Here comes another'); this.missed++; this.nextWave(); }
+    else if (!this.yield && off > late + .5) { this.g.ui.pop(null); this.g.ui.toast('It rolled under you', 'Here comes another'); this.missed++; this.nextWave(); }
   }
   riding(dt, I) {
     const w = this.wave, S = this.spot, B = this.B, H = w.H; this.popped += dt; this.snapCd -= dt; this.airCd -= dt; this.slide = Math.max(0, this.slide - dt / .75); this.frame(this.d, this.v);
