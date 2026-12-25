@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Manhattan Beach</title>
+<link rel="artifact-thumbnail" href="card.jpg">
+<meta name="claude:search" content="A 3D browser game set on the Los Angeles coast. Surf the Manhattan Beach Pier or the bigger waves at El Porto on a foamie, shortboard or longboard, or ride an eBike down the Strand through Hermosa Beach to Redondo Beach, dodging skaters and walkers to six original songs you queue up yourself. Fly off the lip, flip, spin and pop wheelies. Choose your surfer, give way to other surfers, spot dolphins. Golden-hour light, translucent waves, arcade scoring.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Shrikhand&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" as="image" href="art/cover-wide.jpg" media="(min-aspect-ratio:11/10)">
+<link rel="preload" as="image" href="art/cover-tall.jpg" media="(max-aspect-ratio:11/10)">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body class="loading cover">
+<canvas id="c" tabindex="0" aria-label="Game view"></canvas>
+
+<div id="hud" aria-hidden="true">
+  <div class="tl"><b id="score">0</b><span id="scoreSub"></span></div>
+  <div id="route"><i id="routeFill"></i><em style="left:2%">Manhattan</em><em style="left:49%">Hermosa</em><em style="left:97%">Redondo</em><s id="routeDot"></s></div>
+  <div class="tr"><b id="clock"></b><span id="clockSub"></span></div>
+  <div class="bl"><b id="speed">0</b><span>mph</span><div class="bar" id="bar"><i></i></div><small id="barName"></small></div>
+  <div id="pocket"><u></u><i id="tubeZone"></i><s id="pocketDot"></s><small>White water</small><small>Shoulder</small></div>
+  <div id="hold"></div><div id="wheelie"><u></u><s></s></div><div id="tricks"></div><div id="say"></div><div id="hint"></div>
+  <div id="toast"><b></b><span></span></div>
+  <div id="pop"><i></i><u></u><b>Pop up</b><div class="bar"><i></i></div><small>Paddle speed</small></div>
+</div>
+<div id="tools"><button id="radio" title="Next song (M)"><svg viewBox="0 0 24 24"><path d="M4 9.5h16v10H4zM7 9.5 17 4M8 14.5h.01M12.5 13h4M12.5 16h4"/></svg><span></span></button><button id="mute" aria-label="Sound on" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path class="w" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="x" d="m16 9.5 5 5m0-5-5 5"/></svg></button><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+<div id="touch"><div id="stick"><i></i></div><div id="pads"></div></div>
+
+<main id="menu">
+  <h1>Manhattan <br>Beach</h1>
+  <div class="tabs" role="tablist"><button id="tabSurf" role="tab" aria-selected="true">Surf</button><button id="tabRide" role="tab" aria-selected="false">Ride</button><button id="tabLook" role="tab" aria-selected="false">You</button></div>
+  <section id="paneSurf">
+    <h2>Where</h2><div class="seg" id="spots"></div>
+    <h2>Board</h2><div id="boards"></div><p id="boardNote"></p>
+    <h2>Light</h2><div class="seg" id="light"></div>
+    <button class="go" id="goSurf">Paddle out</button><p class="best" id="bestSurf"></p>
+  </section>
+  <section id="paneLook" hidden>
+    <h2>Who’s going out?</h2><div class="seg" id="who"></div>
+    <h2>Skin tone</h2><div class="dots" id="tone"></div>
+    <h2>Swimwear</h2><div class="seg wrap" id="wear"></div>
+    <h2>Color</h2><div class="dots" id="cloth"></div>
+    <button class="go" id="goLook">Looks good</button>
+  </section>
+  <section id="paneRide" hidden>
+    <p class="lead">Take the eBike from the Manhattan Beach Pier, along the Strand through Hermosa, to Redondo before the sun goes down.</p>
+    <h2>Pick your tunes</h2><p class="tip">Tap songs in the order you want them.</p><div class="tunes"></div>
+    <label class="file"><input type="file" id="files" accept="audio/*" multiple>Add my own music</label>
+    <button class="go" id="goRide">Start riding</button><p class="best" id="bestRide"></p>
+  </section>
+  <p id="keys"></p>
+  <claude-share></claude-share>
+</main>
+
+<div id="sheet" hidden><div role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><h2 id="sheetTitle"></h2><div id="sheetBody"></div><div id="sheetBtns"></div></div></div>
+<div id="flash"></div>
+<section id="cover" aria-label="Manhattan Beach, the game">
+  <div id="art"></div><div id="shade"></div>
+  <div id="title">
+    <p class="kick">Surf the Pier. Ride the Strand.</p>
+    <h1 aria-label="Manhattan Beach"><span data-t="Manhattan">Manhattan</span><span data-t="Beach">Beach</span></h1>
+    <svg id="stripes" viewBox="0 0 1000 150" preserveAspectRatio="none" aria-hidden="true"><path d="M-20 30C240 6 520 4 1000 44"/><path d="M-20 56C240 32 520 30 940 64"/><path d="M-20 82C240 58 520 56 870 84"/><path d="M-20 108C240 84 520 82 790 104"/></svg>
+  </div>
+  <div id="start"><button id="goPlay" disabled><span>Waxing the board</span></button><small></small></div>
+</section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
